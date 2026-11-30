@@ -2,6 +2,8 @@
 
 **Open the atlas: https://srahman16.github.io/riverbank-coastal-erosion-explorer/**
 
+*Version 1.0 · Last updated 30 November 2026 · by Shahriar Rahman*
+
 An interactive atlas of riverbank and coastal erosion in Bangladesh, and of the new land (chars) built by accretion. It is mapped at 30 m from 38 years of Landsat surface-water history.
 
 - Explore erosion and accretion along the Jamuna, Padma, Meghna, Teesta and the coast, year by year from 1988 to 2021.
