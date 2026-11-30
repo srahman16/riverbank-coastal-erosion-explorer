@@ -1,0 +1,4 @@
+*.pbf binary
+*.bin binary
+*.mjs text eol=lf
+*.js text eol=lf

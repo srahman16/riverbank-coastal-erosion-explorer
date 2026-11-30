@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use Delta Atlas or data exported from it, please cite it as below."
+title: "Delta Atlas: Bangladesh Riverbank and Coastal Erosion Explorer, 1988–2021"
+type: software
+authors:
+  - family-names: Rahman
+    given-names: Shahriar
+version: "1.0"
+date-released: "2026-11-30"
+url: "https://srahman16.github.io/riverbank-coastal-erosion-explorer/"
+repository-code: "https://github.com/srahman16/riverbank-coastal-erosion-explorer"
+keywords: [Bangladesh, riverbank erosion, coastal erosion, accretion, Landsat, JRC Global Surface Water, MapLibre, web GIS]
+references:
+  - type: article
+    authors:
+      - family-names: Pekel
+        given-names: Jean-François
+      - family-names: Cottam
+        given-names: Andrew
+      - family-names: Gorelick
+        given-names: Noel
+      - family-names: Belward
+        given-names: Alan S.
+    title: "High-resolution mapping of global surface water and its long-term changes"
+    journal: Nature
+    volume: 540
+    start: 418
+    end: 422
+    year: 2016
+    doi: 10.1038/nature20584

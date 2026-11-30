@@ -1,0 +1,256 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com; worker-src 'self' blob:; connect-src 'self' https://server.arcgisonline.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Interactive atlas of riverbank and coastal erosion, and of new land (accretion), in Bangladesh, 1988–2021, from 30 m Landsat water history.">
+  <title>Delta Atlas: Bangladesh Riverbank and Coastal Erosion Explorer, 1988–2021</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230d1b25'/%3E%3Cpath d='M5 19c4-5 7-5 11 0s7 5 11 0' stroke='%23ec6f33' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="maplibre-gl.css">
+  <link rel="stylesheet" href="style.css?v=202611300420">
+  <script type="module" src="app.js?v=202611300420"></script>
+</head>
+<body>
+  <div id="map" aria-label="Map of land and water change in Bangladesh"></div>
+
+  <header class="hud top-left">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20c4-6 8-6 12 0s8 6 14 0" /><path d="M3 26c4-6 8-6 12 0s8 6 14 0" opacity=".45"/><circle cx="16" cy="9" r="4"/></svg>
+      <div><strong>DELTA ATLAS</strong><span>Bangladesh Riverbank and Coastal Erosion Explorer</span><span class="yrs">1988–2021</span></div>
+    </div>
+    <div class="search" role="search">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+      <input id="search" type="search" placeholder="Search a place, district or lat, lon" autocomplete="off" spellcheck="false" aria-label="Search places" aria-controls="results" aria-expanded="false" role="combobox">
+      <kbd>/</kbd>
+      <ul id="results" role="listbox" hidden></ul>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Analyse">
+      <button id="tool-draw" aria-pressed="false" title="Draw a polygon and measure erosion and accretion inside it"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 15l2-7 7-4 3 6-5 6z"/><circle cx="4" cy="15" r="1.4"/><circle cx="13" cy="4" r="1.4"/></svg>Draw area</button>
+      <button id="tool-upload" title="Upload your own polygons as a shapefile or GeoJSON"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3M6 7l4-4 4 4M4 13v3h12v-3"/></svg>Upload</button>
+      <button id="tool-export" title="Download erosion and accretion as CSV, Excel, GeoJSON, KML or shapefile"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>Download</button>
+      <button id="tool-cite" title="Data sources and how to cite this app"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11c0-4 2-6 5-6M11 11c0-4 2-6 5-6M4 11h4v4H4zM11 11h4v4h-4z"/></svg>Cite</button>
+    </div>
+  </header>
+
+  <div class="hud top-right">
+    <div class="seg" role="group" aria-label="Show">
+      <button data-mode="both" aria-pressed="true">Both</button>
+      <button data-mode="erosion" aria-pressed="false"><i class="dot ero"></i>Erosion</button>
+      <button data-mode="accretion" aria-pressed="false"><i class="dot acc"></i>Accretion</button>
+    </div>
+    <div class="seg" role="group" aria-label="Basemap">
+      <button data-base="map" aria-pressed="true">Map</button>
+      <button data-base="imagery" aria-pressed="false">Satellite</button>
+    </div>
+    <button id="btn-3d" class="chip" aria-pressed="false" title="Tilt the map and extrude the hexagon summary">3D</button>
+    <button id="btn-help" class="chip help" title="How to use this atlas (?)"><b aria-hidden="true">?</b>How to use</button>
+    <button id="btn-layers" class="chip" aria-expanded="false" aria-controls="layers">Layers</button>
+    <div id="layers" class="layers" hidden>
+      <label><input type="checkbox" data-layer="water" checked> Water 2019–21 <small>JRC</small></label>
+      <label><input type="checkbox" data-layer="edge1990" checked> Water edge 1988–92 <small>dashed</small></label>
+      <label><input type="checkbox" data-layer="hex" checked> Hexagon summary <small>country zooms</small></label>
+      <label><input type="checkbox" data-layer="admin" checked> Districts &amp; divisions</label>
+      <label><input type="checkbox" data-layer="labels" checked> Place labels</label>
+      <label><input type="checkbox" data-layer="islands"> Sundarbans island surveys <small>World Bank</small></label>
+      <label><input type="checkbox" data-layer="graticule" checked> Graticule</label>
+    </div>
+  </div>
+
+  <div class="hud cam" id="cam" role="group" aria-label="3D camera" hidden>
+    <div class="cam-compass" title="Reset to north">
+      <button id="cam-north" aria-label="Face north"><svg viewBox="0 0 40 40" aria-hidden="true"><g id="cam-needle"><path d="M20 5l5 15h-10z" class="n"/><path d="M20 35l-5-15h10z" class="s"/></g></svg></button>
+      <span id="cam-bearing">N</span>
+    </div>
+    <div class="cam-row">
+      <button id="cam-left" aria-label="Turn left" title="Turn left (Shift+←)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 6a7 7 0 1 0 1 6"/><path d="M15 2v4h-4"/></svg></button>
+      <button id="cam-right" aria-label="Turn right" title="Turn right (Shift+→)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6a7 7 0 1 1-1 6"/><path d="M5 2v4h4"/></svg></button>
+    </div>
+    <div class="cam-tilt">
+      <button id="cam-up" aria-label="Tilt up" title="Tilt toward the horizon (Shift+↑)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg></button>
+      <input id="cam-tilt" type="range" min="0" max="80" step="1" value="0" aria-label="Tilt angle" orient="vertical">
+      <button id="cam-down" aria-label="Tilt down" title="Tilt toward top-down (Shift+↓)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+      <small>TILT <b id="cam-tilt-v">0°</b></small>
+    </div>
+    <div class="cam-row">
+      <button id="cam-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button id="cam-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+    </div>
+    <button id="cam-orbit" class="cam-wide" aria-pressed="false" title="Slowly circle the view">Orbit</button>
+    <button id="cam-flat" class="cam-wide" title="Back to the flat map">2D</button>
+    <p class="cam-hint">Drag with the right mouse button or Ctrl to tilt &amp; turn · Shift + arrows</p>
+  </div>
+
+  <aside class="hud panel" id="panel" aria-label="Statistics">
+    <button class="collapse" id="collapse" aria-expanded="true" aria-controls="panel-body" title="Hide panel">‹</button>
+    <div id="panel-body">
+      <p class="eyebrow" id="sel-kind">NATIONAL TOTAL</p>
+      <h1 id="sel-name">Bangladesh</h1>
+      <p class="bn" id="sel-bn">বাংলাদেশ</p>
+      <p class="range" id="sel-range">Change observed 1988 → 2021</p>
+      <div class="aoi-actions" id="aoi-actions" hidden>
+        <button id="aoi-back" class="link" hidden>← all polygons</button>
+        <span id="aoi-area"></span>
+        <button id="aoi-export" class="small primary">Download</button>
+        <button id="aoi-clear" class="small">Clear</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi ero"><small>Erosion</small><strong id="k-ero">–</strong><span>km²</span></div>
+        <div class="kpi acc"><small>Accretion</small><strong id="k-acc">–</strong><span>km²</span></div>
+        <div class="kpi net"><small>Net change</small><strong id="k-net">–</strong><span>km²</span></div>
+      </div>
+      <div class="chart-head"><h2 id="chart-title">Annual change</h2><span class="legend-mini"><i class="dot ero"></i>erosion <i class="dot acc"></i>accretion</span></div>
+      <div id="chart" class="chart" role="img" aria-label="Annual erosion and accretion"></div>
+      <div id="ranking-wrap">
+        <div class="chart-head"><h2>Most erosion · by district</h2><button id="rank-toggle" class="link">Show accretion</button></div>
+        <ol id="ranking" class="ranking"></ol>
+      </div>
+      <div class="hotspots"><h2>Fly to a hotspot</h2><div id="hotspots"></div></div>
+      <section class="ack">
+        <h2>Acknowledgements</h2>
+        <p>Built with open data: <b>EC JRC / Google Global Surface Water</b> (Pekel et al., 2016, <i>Nature</i>), <b>Overture Maps Foundation</b> boundaries and places from <b>© OpenStreetMap contributors</b>, <b>Natural Earth</b>, and the <b>World Bank</b> Sundarbans island surveys. Satellite basemap © Esri, Maxar, Earthstar Geographics.</p>
+        <h2>How to cite</h2>
+        <p class="cite" id="panel-cite"></p>
+        <div class="cite-actions"><button id="copy-cite" class="small" data-label="Copy citation">Copy citation</button><button id="open-about" class="link">BibTeX &amp; all sources</button></div>
+      </section>
+    </div>
+  </aside>
+
+  <section class="hud timeline" aria-label="Timeline">
+    <button id="play" class="play" aria-label="Play timeline"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg></button>
+    <div class="tl-year"><small>FROM 1988 TO</small><strong id="year-label">2021</strong></div>
+    <div class="tl-track">
+      <div id="tl-bars" class="tl-bars" aria-hidden="true"></div>
+      <input id="year" type="range" min="1988" max="2021" step="1" value="2021" aria-label="Show change up to year">
+      <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+    </div>
+    <div class="tl-legend" aria-hidden="true">
+      <div><span>older</span><i class="ramp ero"></i><span>newer</span></div>
+      <div><span></span><i class="ramp acc"></i><span></span></div>
+    </div>
+  </section>
+
+  <div class="hud draw-bar" id="draw-bar" hidden>
+    <span class="draw-dot" aria-hidden="true"></span><span id="draw-info">Click to add corners</span>
+    <button id="draw-undo">Undo</button><button id="draw-finish" class="primary">Finish</button><button id="draw-cancel">Cancel</button>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div class="drop-hint" aria-hidden="true"><div>Drop a shapefile (.zip) or GeoJSON<br><small>Delta Atlas measures erosion and accretion inside every polygon</small></div></div>
+  <div class="hud readout" id="readout" aria-live="off"><span id="ro-coord"></span><span id="ro-zoom"></span></div>
+  <svg class="hud locator" id="locator" viewBox="0 0 120 150" aria-hidden="true"></svg>
+  <div id="tooltip" class="tooltip" hidden></div>
+  <p id="fatal" class="fatal" hidden>This atlas needs a browser with WebGL enabled.</p>
+
+  <dialog id="archive">
+    <button class="close" id="archive-close" aria-label="Close">×</button>
+    <p class="eyebrow">HISTORICAL ISLAND SURVEYS · WORLD BANK</p>
+    <h2>Sundarbans islands, 1904 → 2016</h2>
+    <p>Measured island areas in the Bangladesh Sundarbans across four surveys.</p>
+    <div class="survey-select"><label>Earlier<select id="earlier"></select></label><label>Later<select id="later"></select></label></div>
+    <p id="archive-result" role="status"></p>
+    <div class="table-wrap"><table><thead><tr><th>Island</th><th>Earlier</th><th>Later</th><th>Change</th></tr></thead><tbody id="archive-rows"></tbody></table></div>
+    <p class="fine">Survey data © World Bank, <a href="https://datacatalog.worldbank.org/search/dataset/0038269" rel="noreferrer" target="_blank">dataset 0038269</a>, CC BY 4.0.</p>
+  </dialog>
+
+  <dialog id="export" aria-labelledby="ex-title">
+    <button class="close" id="ex-close" aria-label="Close">×</button>
+    <p class="eyebrow">DOWNLOAD DATA</p>
+    <h2 id="ex-title">Erosion &amp; accretion</h2>
+    <div id="ex-empty" class="ex-note" hidden><b>Choose an area first.</b> Click a district on the map, or use <b>Draw area</b> or <b>Upload</b>, then press Download again.</div>
+    <div id="ex-limit" class="ex-note" hidden><b>You have used today's 3 free downloads.</b> For more downloads, all districts or the full dataset, please contact the author: <a data-owner-mail></a> or <a data-owner-request target="_blank" rel="noreferrer">request via GitHub</a>.</div>
+    <div id="ex-form">
+    <div class="ex-grid">
+      <fieldset><legend>Area</legend><div id="ex-scope" class="opts"></div></fieldset>
+      <fieldset><legend>Period</legend>
+        <div class="period"><label>From <select id="ex-from"></select></label><label>to <select id="ex-to"></select></label></div>
+        <p class="fine">Change first observed in these years, summed.</p>
+      </fieldset>
+      <fieldset class="formats"><legend>Format</legend>
+        <div class="opts">
+          <label><input type="radio" name="ex-format" value="csv" checked> <span>CSV · summary <small>one row per area</small></span></label>
+          <label><input type="radio" name="ex-format" value="csv-annual"> <span>CSV · annual <small>area × year</small></span></label>
+          <label><input type="radio" name="ex-format" value="xlsx"> <span>Excel workbook <small>.xlsx · summary, annual, citation</small></span></label>
+          <label><input type="radio" name="ex-format" value="geojson"> <span>GeoJSON <small>polygons + attributes</small></span></label>
+          <label><input type="radio" name="ex-format" value="kml"> <span>KML <small>Google Earth</small></span></label>
+          <label><input type="radio" name="ex-format" value="shp"> <span>Shapefile <small>.zip · ArcGIS / QGIS</small></span></label>
+        </div>
+        <label id="ex-clip-label" class="clip"><input type="checkbox" id="ex-clip" checked> <span>Include clipped change polygons <small>(erosion and accretion areas by year, for your area or a selected district)</small></span></label>
+      </fieldset>
+    </div>
+    </div>
+    <div class="ex-cite"><small>Please cite when you use these data</small><p id="ex-cite"></p><button id="ex-copy-cite" class="small" data-label="Copy citation">Copy citation</button></div>
+    <div class="ex-foot"><span id="ex-status" role="status"></span><span id="ex-left" class="ex-left"></span><button id="ex-go" class="primary">Download</button></div>
+    <p class="fine ex-contact">Need all districts, more downloads or the full dataset? Contact <a data-owner-mail></a> or <a data-owner-request target="_blank" rel="noreferrer">send a request on GitHub</a>.</p>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <button class="close" id="help-close" aria-label="Close">×</button>
+    <p class="eyebrow">HOW TO USE</p>
+    <h2 id="help-title">Getting started</h2>
+    <p class="help-lede"><b class="t-ero">Orange</b> shows riverbank and coastal erosion, <b class="t-acc">teal</b> shows accretion (new land). Lighter shades are more recent.</p>
+    <ol class="steps">
+      <li><h3>Explore</h3><p>Drag and zoom the map. Hover over any patch to see when it changed.</p></li>
+      <li><h3>Play the timeline</h3><p>Press <b>▶</b> or drag the timeline to see change from 1988 to 2021.</p></li>
+      <li><h3>Search</h3><p>Type a district, town or village, or click a district on the map for its figures.</p></li>
+      <li><h3>Draw your area</h3><p>Press <b>Draw area</b>, click the corners, and double-click to finish.</p></li>
+      <li><h3>Upload your area</h3><p>Press <b>Upload</b> and choose a shapefile or GeoJSON.</p></li>
+      <li><h3>Download</h3><p>Press <b>Download</b> to save your area or a district as CSV, Excel, GeoJSON, KML or shapefile.</p></li>
+      <li><h3>See it in 3D</h3><p>Press <b>3D</b>, then drag with the right mouse button to tilt and turn.</p></li>
+      <li><h3>Cite</h3><p>Press <b>Cite</b> for the reference to use in your work.</p></li>
+    </ol>
+    <div class="help-foot"><label><input type="checkbox" id="help-again"> Show this guide when the atlas opens</label><button id="help-start" class="primary">Start exploring</button></div>
+  </dialog>
+
+  <dialog id="upload" aria-labelledby="up-title">
+    <button class="close" id="up-close" aria-label="Close">×</button>
+    <p class="eyebrow">UPLOAD YOUR AREA</p>
+    <h2 id="up-title">Measure erosion and accretion in your own polygons</h2>
+    <p class="fine">Each polygon is measured at 30 m. Up to 10 polygons per file.</p>
+    <div class="up-cards">
+      <label class="up-card">
+        <input id="up-shp" type="file" accept=".zip,.shp,.dbf,.prj,.cpg,.shx" multiple>
+        <strong>Shapefile</strong>
+        <span>A zipped shapefile (.zip), or select the .shp, .dbf and .prj together</span>
+        <small>Any projection with a .prj, e.g. BUTM or UTM 46N, is converted automatically</small>
+        <b class="up-btn">Choose shapefile</b>
+      </label>
+      <label class="up-card">
+        <input id="up-geojson" type="file" accept=".geojson,.json,application/geo+json">
+        <strong>GeoJSON</strong>
+        <span>A .geojson or .json file with Polygon or MultiPolygon features</span>
+        <small>Coordinates in WGS 84 longitude / latitude (EPSG:4326)</small>
+        <b class="up-btn">Choose GeoJSON</b>
+      </label>
+    </div>
+    <p class="up-drop">or drag &amp; drop a file anywhere on the map</p>
+  </dialog>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <button class="close" id="about-close" aria-label="Close">×</button>
+    <p class="eyebrow">ABOUT · CITE · ACKNOWLEDGE</p>
+    <h2 id="about-title">Delta Atlas</h2>
+    <p>An interactive explorer of riverbank and coastal erosion in Bangladesh, and of the new land (chars) that accretion has built, mapped from 38 years of 30 m Landsat water history.</p>
+    <p class="copyright">© 2026 Shahriar Rahman. All rights reserved. The Delta Atlas application, its design, analysis and derived datasets are the work of the author. Data sources remain under their own licences (below).</p>
+    <p class="fine">Contact: <a data-owner-mail></a> · <a data-owner-request target="_blank" rel="noreferrer">request data on GitHub</a></p>
+    <h3>How to cite this app</h3>
+    <p class="cite" id="about-cite"></p>
+    <pre id="about-bib"></pre>
+    <div class="cite-actions"><button id="copy-bib" class="small" data-label="Copy BibTeX">Copy BibTeX</button></div>
+    <h3>Data sources</h3>
+    <ul class="sources">
+      <li><b>Surface-water history</b> · EC JRC / Google Global Surface Water, yearly classification 1984–2021. Pekel, J.-F., Cottam, A., Gorelick, N. &amp; Belward, A. S. (2016) <i>High-resolution mapping of global surface water and its long-term changes.</i> Nature 540, 418–422.</li>
+      <li><b>Boundaries, rivers &amp; place names</b> · Overture Maps Foundation, release 2026-11-18, derived from © OpenStreetMap contributors (ODbL).</li>
+      <li><b>World land</b> · Natural Earth (public domain).</li>
+      <li><b>Sundarbans island surveys</b> · World Bank (2019), dataset 0038269, CC BY 4.0.</li>
+      <li><b>Satellite basemap</b> · Esri World Imagery (Esri, Maxar, Earthstar Geographics).</li>
+    </ul>
+  </dialog>
+
+  <footer class="hud attribution">
+    <span>© 2026 Shahriar Rahman · All rights reserved · Data: EC JRC/Google GSW · Overture Maps / © OpenStreetMap contributors · Natural Earth</span>
+    <span id="attr-imagery" hidden>Imagery: Esri, Maxar, Earthstar Geographics</span>
+    <button id="open-archive" class="link">Sundarbans archive ↗</button>
+  </footer>
+</body>
+</html>

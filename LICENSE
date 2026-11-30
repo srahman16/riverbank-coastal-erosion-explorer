@@ -1,0 +1,26 @@
+Delta Atlas: Bangladesh Riverbank and Coastal Erosion Explorer
+Copyright (c) 2026 Shahriar Rahman. All rights reserved.
+
+The Delta Atlas web application, including its source code, design, analysis
+methods and the derived datasets it serves, is the property of the author.
+No part of it may be copied, modified, redistributed or used to build other
+products or services without the author's prior written permission.
+
+Viewing and using the public web application, and using figures or data
+downloaded through it in reports, teaching and research, is permitted
+provided the atlas is cited:
+
+  Rahman, S. (2026). Delta Atlas: Bangladesh Riverbank and Coastal Erosion
+  Explorer, 1988-2021 (Version 1.0) [Web application].
+  https://srahman16.github.io/riverbank-coastal-erosion-explorer/
+
+Requests for bulk data, all districts or other uses:
+  rahman.shahriar@mail.com or shahriar.env12@gmail.com
+
+Third-party data and software keep their own licences:
+- EC JRC / Google Global Surface Water (Pekel et al., 2016)
+- Overture Maps Foundation; (c) OpenStreetMap contributors, ODbL
+- Natural Earth (public domain)
+- World Bank Sundarbans dataset 0038269, CC BY 4.0
+- Bundled open-source libraries retain their licence notices
+  (see maplibre-LICENSE.txt and the notice block at the end of app.js).
